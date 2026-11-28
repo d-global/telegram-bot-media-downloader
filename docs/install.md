@@ -1,6 +1,6 @@
 # Installation — Debian 13 / Docker Compose
 
-**Early preview: live installation and end-to-end delivery have not yet been verified.** Use a fresh dedicated Linux amd64 VM or host and a new test bot. Do not reuse credentials of any running bot. Other architectures, distributions and production upgrades are not yet supported. Network egress is not fully sandboxed; keep the VM isolated from sensitive LAN resources.
+**Early preview: basic Docker Compose live delivery verified with a revision-matched precompiled Bot API binary; systemd installation not yet live-tested.** Use a fresh dedicated Linux amd64 VM or host and a new test bot. Do not reuse credentials of any running bot. Other architectures, distributions and production upgrades are not yet supported. Network egress is not fully sandboxed; keep the VM isolated from sensitive LAN resources.
 
 Allow at least 12 GiB free for runtime data (the downloader refuses new jobs below 8 GiB free). Building the official Telegram Bot API requires substantially more disk, RAM and time; use a separate build host if necessary. Build is pinned to the upstream commit recorded in deploy/telegram-api-revision.txt (Bot API 10.5), with its Git submodules. Python dependencies are pinned to the yt-dlp 2026.11.23 upstream pin group; OS packages and base image tags are not digest-locked. Verify the source and build provenance yourself. Do not download binaries from unknown sources.
 
@@ -61,6 +61,10 @@ sudo docker compose ps
 ```
 
 Two containers use the same local image with separate environment files. No port is published. The API listens on the private Compose network; a TCP health check only confirms that its listener is available, not authentication. Both run as UID/GID 10001, with read-only root filesystem, dropped capabilities and separate state volumes. The jobs volume is shared at the same absolute path; the API sees it read-only. This is necessary for file:// uploads. Docker admins can access environment values and volumes; protect host access and never share rendered compose config or docker inspect output containing secrets. Do not use docker compose down -v: it deletes persistent state. Network isolation from the host/LAN still requires a separate firewall/VM policy.
+
+## FakeIP networks
+
+The bot accepts IPv4 FakeIP DNS answers in 198.18.0.0/15 without additional application settings. Keep your existing DNS and proxy routing. If your workload firewall blocks this range, allow it only through a trusted FakeIP router that enforces destination restrictions. Keep private and management networks blocked. See [SECURITY.md](../SECURITY.md).
 
 ## Verify
 

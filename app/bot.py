@@ -652,7 +652,8 @@ def public_dns_preflight(url):
                             or (isinstance(address, ipaddress.IPv6Address) and
                                 address.ipv4_mapped is not None and
                                 not address.ipv4_mapped.is_global)
-                            for address in addresses):
+                            for address in addresses
+                            if address not in ipaddress.ip_network("198.18.0.0/15")):
         raise RuntimeError("nonpublic_address")
 
 def still_allowed(uid):

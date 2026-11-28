@@ -200,6 +200,13 @@ class Tests(unittest.TestCase):
                     bot.public_dns_preflight(url)
         with patch.object(bot.socket, "getaddrinfo", return_value=answer("8.8.8.8")):
             bot.public_dns_preflight(url)
+        for address in ("198.18.0.1", "198.19.255.254"):
+            with self.subTest(address=address), patch.object(bot.socket, "getaddrinfo", return_value=answer(address)):
+                bot.public_dns_preflight(url)
+        for address in ("127.0.0.1", "192.168.1.1", "198.51.100.1"):
+            with self.subTest(address=address), patch.object(bot.socket, "getaddrinfo", return_value=answer("198.18.0.33")+answer(address)):
+                with self.assertRaisesRegex(RuntimeError, "nonpublic_address"):
+                    bot.public_dns_preflight(url)
         with patch.object(bot.socket, "getaddrinfo", return_value=answer("8.8.8.8")+answer("127.0.0.1")):
             with self.assertRaisesRegex(RuntimeError, "nonpublic_address"):
                 bot.public_dns_preflight(url)

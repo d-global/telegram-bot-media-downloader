@@ -2,7 +2,7 @@
 
 English | [Русский](README.ru.md)
 
-**Early preview — live acceptance pending.** Self-hosted Telegram bot for downloading permitted public video and audio. No public web endpoint, invitation-only access by default.
+**Early preview — basic live delivery verified.** Self-hosted Telegram bot for downloading permitted public video and audio. No public web endpoint, invitation-only access by default.
 
 ## Features
 
@@ -21,7 +21,7 @@ Open a private chat with your bot and send /start, choose a language using /lang
 
 ## Status and limitations
 
-The earlier implementation confirmed YouTube MP4 and VK MP3 delivery. Offline URL routing covers 14 platforms; real availability is not guaranteed. Automated tests, Compose validation and the full local Bot API image build have passed. A clean live installation and end-to-end Telegram delivery in this edition have not yet been verified. Private media, playlists, live streams and bypassing authentication are not supported. Download only material you are authorized to download.
+The earlier implementation confirmed YouTube MP4 and VK MP3 delivery. Offline URL routing covers 14 platforms; real availability is not guaranteed. Automated tests, Compose validation and the full local Bot API image build have passed. A fresh Docker Compose deployment using a previously compiled, revision-matched Bot API binary delivered YouTube MP4 (56.5 MB as displayed by Telegram) and MP3, with English/Russian language switching. FakeIP DNS in 198.18.0.0/15 is supported without extra bot settings; see [network requirements](SECURITY.md). Playback, fresh systemd installation, and broader live acceptance remain unverified. Private media, playlists, live streams and bypassing authentication are not supported. Download only material you are authorized to download.
 
 [Language settings](docs/languages.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.md)
 
