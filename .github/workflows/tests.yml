@@ -1,0 +1,60 @@
+name: Tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m py_compile app/bot.py scripts/enroll-owner.py
+      - run: python tests/test_bot.py app/bot.py
+  deployment-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate shell scripts
+        run: |
+          set -e
+          for script in scripts/*.sh; do bash -n "$script"; done
+      - name: Validate Compose without real credentials
+        working-directory: .
+        run: |
+          set -eu
+          umask 077
+          mkdir config
+          printf 'BOT_TOKEN=123456:example_only\nBOT_USERNAME=ExampleMediaBot\n' > config/bot.env
+          printf 'OWNER_ID=123\n' > config/owner.env
+          printf 'TELEGRAM_API_ID=123\nTELEGRAM_API_HASH=example_only\n' > config/telegram-api.env
+          docker compose config --quiet
+          docker compose config --format json | python3 -c 'import json,sys; c=json.load(sys.stdin); s=c["services"]; assert set(s)=={"downloader","telegram-bot-api"}; assert all(not x.get("ports") for x in s.values()); assert all(x["user"]=="10001:10001" for x in s.values()); assert all(x["read_only"] for x in s.values()); print("COMPOSE_CONFIG=PASS")'
+      - name: Build Debian runtime image
+        run: docker build --target runtime -t media-downloader:ci .
+      - name: Test dependencies and offline application in non-root runtime
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp:mode=1777,size=256m \
+            -v "$PWD/tests:/tests:ro" media-downloader:ci \
+            sh -ec 'test "$(id -u)" = 10001; command -v qjs; command -v ffmpeg; /opt/media-downloader/venv/bin/python -m pip check; /opt/media-downloader/venv/bin/yt-dlp --version; /opt/media-downloader/venv/bin/python /tests/test_bot.py /opt/media-downloader/bot.py'
+      - name: Verify shared volume and separate state access
+        run: |
+          set -eu
+          VOL="media-ci-jobs-${GITHUB_RUN_ID}"
+          docker volume create "$VOL" >/dev/null
+          trap 'docker volume rm "$VOL" >/dev/null' EXIT
+          docker run --rm --network none --read-only -v "$VOL:/var/lib/media-downloader/jobs" media-downloader:ci \
+            sh -ec 'umask 077; printf test >/var/lib/media-downloader/jobs/fixture'
+          docker run --rm --network none --read-only -v "$VOL:/var/lib/media-downloader/jobs:ro" media-downloader:ci \
+            sh -ec 'test "$(cat /var/lib/media-downloader/jobs/fixture)" = test; if touch /var/lib/media-downloader/jobs/must-fail 2>/dev/null; then exit 1; fi; echo SHARED_VOLUME=PASS'

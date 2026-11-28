@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!requirements.txt
+!app/
+!app/bot.py
+!scripts/
+!scripts/build-telegram-api.sh
+!deploy/
+!deploy/telegram-api-revision.txt

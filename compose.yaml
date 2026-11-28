@@ -1,0 +1,51 @@
+name: media-downloader
+x-common: &common
+  image: media-downloader:local
+  build:
+    context: .
+    target: full
+  user: "10001:10001"
+  init: true
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 256
+  tmpfs:
+    - /tmp:mode=1777,size=256m
+services:
+  telegram-bot-api:
+    <<: *common
+    env_file: [./config/telegram-api.env]
+    working_dir: /var/lib/telegram-bot-api
+    command:
+      - /opt/media-downloader/bin/telegram-bot-api
+      - --local
+      - --http-ip-address=0.0.0.0
+      - --http-port=8081
+      - --dir=/var/lib/telegram-bot-api
+      - --temp-dir=/var/lib/telegram-bot-api/tmp
+      - --verbosity=0
+    volumes:
+      - api-state:/var/lib/telegram-bot-api
+      - jobs:/var/lib/media-downloader/jobs:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1',8081),2).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  downloader:
+    <<: *common
+    env_file: [./config/bot.env, ./config/owner.env]
+    environment:
+      BOT_API_BASE: http://telegram-bot-api:8081
+    depends_on:
+      telegram-bot-api:
+        condition: service_healthy
+    volumes:
+      - bot-state:/var/lib/media-downloader
+      - jobs:/var/lib/media-downloader/jobs
+volumes:
+  api-state:
+  bot-state:
+  jobs:

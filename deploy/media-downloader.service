@@ -1,0 +1,24 @@
+[Unit]
+Description=Self-hosted Telegram media downloader
+Wants=network-online.target telegram-bot-api.service
+After=network-online.target telegram-bot-api.service
+
+[Service]
+Type=simple
+User=downloader
+Group=downloader
+EnvironmentFile=/etc/media-downloader/bot.env
+EnvironmentFile=/etc/media-downloader/owner.env
+Environment=PYTHONUNBUFFERED=1
+UMask=0077
+ExecStart=/opt/media-downloader/venv/bin/python /opt/media-downloader/bot.py
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/media-downloader
+
+[Install]
+WantedBy=multi-user.target
