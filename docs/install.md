@@ -1,6 +1,6 @@
-# Installation candidate — Debian 13 / Docker Compose
+# Installation — Debian 13 / Docker Compose
 
-**Private staging, not yet a public release.** Use a fresh dedicated Linux amd64 VM or host and a new test bot. Do not reuse credentials of any running bot. Other architectures, distributions and production upgrades are not yet supported. Network egress is not fully sandboxed; keep the VM isolated from sensitive LAN resources.
+**Early preview: live installation and end-to-end delivery have not yet been verified.** Use a fresh dedicated Linux amd64 VM or host and a new test bot. Do not reuse credentials of any running bot. Other architectures, distributions and production upgrades are not yet supported. Network egress is not fully sandboxed; keep the VM isolated from sensitive LAN resources.
 
 Allow at least 12 GiB free for runtime data (the downloader refuses new jobs below 8 GiB free). Building the official Telegram Bot API requires substantially more disk, RAM and time; use a separate build host if necessary. Build is pinned to the upstream commit recorded in deploy/telegram-api-revision.txt (Bot API 10.5), with its Git submodules. Python dependencies are pinned to the yt-dlp 2026.11.23 upstream pin group; OS packages and base image tags are not digest-locked. Verify the source and build provenance yourself. Do not download binaries from unknown sources.
 
