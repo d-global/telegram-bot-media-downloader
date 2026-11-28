@@ -1,0 +1,55 @@
+name: Import prepared README screenshots
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-readme.yml']
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'd-global/telegram-bot-media-downloader'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate and extract approved documentation bundle
+        run: |
+          echo '4d1365ad84a1f4b4bf695fc873b9946227b2590f2d94c8978261206f1ca90997  media-downloader-readme.zip' | sha256sum -c -
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          names = {
+              'README.md', 'README.ru.md',
+              'docs/screenshots/01-start-and-sites.png',
+              'docs/screenshots/02-quality-selection.png',
+              'docs/screenshots/03-download-start.png',
+              'docs/screenshots/04-download-progress.png',
+              'docs/screenshots/05-processing.png',
+              'docs/screenshots/06-video-delivery.png',
+              'docs/screenshots/07-audio-delivery.png',
+              'docs/screenshots/08-language-selection.png',
+          }
+          with ZipFile('media-downloader-readme.zip') as archive:
+              assert len(archive.namelist()) == len(names)
+              assert set(archive.namelist()) == names
+              assert archive.testzip() is None
+              for name in sorted(names):
+                  data = archive.read(name)
+                  if name.endswith('.png'):
+                      assert data.startswith(b'\x89PNG\r\n\x1a\n')
+                  else:
+                      content = data.decode('utf-8')
+                      assert all(p in content for p in names if p.endswith('.png'))
+                  path = Path(name)
+                  path.parent.mkdir(parents=True, exist_ok=True)
+                  path.write_bytes(data)
+          PY
+          git add -- README.md README.ru.md docs/screenshots/
+          git rm -- media-downloader-readme.zip
+          git diff --cached --stat
+      - name: Commit documentation only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'docs: add bilingual README screenshot gallery'
+          git push origin HEAD:main
